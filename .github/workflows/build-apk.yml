@@ -127,6 +127,19 @@ jobs:
           strip("lib/services/notification_service.dart", ["flutter_timezone", "FlutterTimezone", "tz.setLocalLocation"])
           PYEOF2
 
+      - name: Upgrade workmanager plugin
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          python3 - <<'PYEOF3'
+          def sub(path, pairs):
+              s = open(path, encoding="utf-8").read()
+              for a, b in pairs:
+                  s = s.replace(a, b)
+              open(path, "w", encoding="utf-8").write(s)
+          sub("pubspec.yaml", [("workmanager: ^0.5.2", "workmanager: ^0.9.0")])
+          sub("lib/main.dart", [("    existingWorkPolicy: ExistingWorkPolicy.keep,\n", ""), ("callbackDispatcher, isInDebugMode: false", "callbackDispatcher")])
+          PYEOF3
+
       - name: Get packages
         working-directory: ${{ env.PROJECT_DIR }}
         run: flutter pub get
