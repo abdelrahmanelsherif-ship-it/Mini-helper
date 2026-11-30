@@ -11,6 +11,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mini_helper
     steps:
       - uses: actions/checkout@v4
 
@@ -107,7 +110,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: MINI-HELPER-apk
-          path: MINI-HELPER.apk
+          path: mini_helper/MINI-HELPER.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -115,4 +118,4 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: MINI HELPER build ${{ github.run_number }}
           body: Download MINI-HELPER.apk below and open it on your Android phone.
-          files: MINI-HELPER.apk
+          files: mini_helper/MINI-HELPER.apk
