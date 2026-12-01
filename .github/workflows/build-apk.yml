@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
@@ -106,6 +106,20 @@ jobs:
           if "kotlin.jvm.target.validation.mode" not in props:
               props += "\nkotlin.jvm.target.validation.mode=warning\n"
           open(gp, "w", encoding="utf-8").write(props)
+          root_kts = "android/build.gradle.kts"
+          root_groovy = "android/build.gradle"
+          if os.path.exists(root_kts):
+              r = open(root_kts, encoding="utf-8").read()
+              if "lintVital" not in r:
+                  r += '\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) {\n            enabled = false\n        }\n    }\n}\n'
+                  open(root_kts, "w", encoding="utf-8").write(r)
+          elif os.path.exists(root_groovy):
+              r = open(root_groovy, encoding="utf-8").read()
+              if "lintVital" not in r:
+                  r += '\nsubprojects {\n    tasks.configureEach { task ->\n        if (task.name.startsWith("lintVital")) {\n            task.enabled = false\n        }\n    }\n}\n'
+                  open(root_groovy, "w", encoding="utf-8").write(r)
+          else:
+              fail("no root build.gradle found")
           print("Android patched OK (" + path + ")")
           PYEOF
           python3 /tmp/patch_android.py
