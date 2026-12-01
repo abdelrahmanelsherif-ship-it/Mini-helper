@@ -127,17 +127,37 @@ jobs:
           strip("lib/services/notification_service.dart", ["flutter_timezone", "FlutterTimezone", "tz.setLocalLocation"])
           PYEOF2
 
-      - name: Upgrade workmanager plugin
+      - name: Remove workmanager plugin
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           python3 - <<'PYEOF3'
-          def sub(path, pairs):
-              s = open(path, encoding="utf-8").read()
-              for a, b in pairs:
-                  s = s.replace(a, b)
-              open(path, "w", encoding="utf-8").write(s)
-          sub("pubspec.yaml", [("workmanager: ^0.5.2", "workmanager: ^0.9.0")])
-          sub("lib/main.dart", [("    existingWorkPolicy: ExistingWorkPolicy.keep,\n", ""), ("callbackDispatcher, isInDebugMode: false", "callbackDispatcher")])
+          s = open("pubspec.yaml", encoding="utf-8").read()
+          s = "\n".join(l for l in s.split("\n") if "workmanager" not in l)
+          open("pubspec.yaml", "w", encoding="utf-8").write(s)
+          MAIN = r"""
+          import 'package:flutter/material.dart';
+          import 'services/notification_service.dart';
+          import 'ui/home_screen.dart';
+          import 'ui/theme.dart';
+
+          Future<void> main() async {
+            WidgetsFlutterBinding.ensureInitialized();
+            await NotificationService.init();
+            runApp(const MiniHelperApp());
+          }
+
+          class MiniHelperApp extends StatelessWidget {
+            const MiniHelperApp({super.key});
+            @override
+            Widget build(BuildContext context) => MaterialApp(
+                  title: 'MINI HELPER',
+                  debugShowCheckedModeBanner: false,
+                  theme: buildTheme(),
+                  home: const HomeScreen(),
+                );
+          }
+          """
+          open("lib/main.dart", "w", encoding="utf-8").write(MAIN.lstrip("\n"))
           PYEOF3
 
       - name: Get packages
