@@ -144,9 +144,34 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: flutter pub get
 
+      - name: Pre-install Android NDK (retries if the download is corrupted)
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          FLUTTER_BIN="$(readlink -f "$(which flutter)")"
+          FLUTTER_DIR="$(dirname "$(dirname "$FLUTTER_BIN")")"
+          NDK=$(grep -rhoE 'ndkVersion[^0-9"]*"[0-9]+\.[0-9]+\.[0-9]+"' "$FLUTTER_DIR/packages/flutter_tools/gradle" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+          NDK="${NDK:-28.2.13676358}"
+          echo "Installing NDK $NDK into $SDK"
+          OK=0
+          for i in 1 2 3 4; do
+            rm -rf "$SDK/ndk/$NDK"
+            if yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK" && [ -f "$SDK/ndk/$NDK/source.properties" ]; then
+              OK=1
+              break
+            fi
+            echo "NDK install failed (attempt $i), retrying in 15s..."
+            sleep 15
+          done
+          if [ "$OK" != "1" ]; then
+            echo "NDK could not be installed after 4 attempts"
+            exit 1
+          fi
+          echo "NDK $NDK installed"
+
       - name: Build APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release || { echo "First build attempt failed, retrying once..."; sleep 10; flutter build apk --release; }
 
       - name: Rename APK
         working-directory: ${{ env.PROJECT_DIR }}
